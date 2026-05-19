@@ -1,14 +1,12 @@
 <?php
-// 1. LAS DECLARACIONES 'USE' DEBEN IR SIEMPRE HASTA ARRIBA (Fuera de cualquier if)
+// 1. LAS DECLARACIONES 'USE' DEBEN IR SIEMPRE HASTA ARRIBA
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
 require_once 'config/conexion.php';
 
-// 2. Verificamos si la carpeta PHPMailer existe
 $usar_phpmailer = file_exists('PHPMailer/PHPMailer.php');
 
-// 3. Los 'require' sí pueden ir dentro del condicional
 if ($usar_phpmailer) {
     require_once 'PHPMailer/Exception.php';
     require_once 'PHPMailer/PHPMailer.php';
@@ -31,52 +29,103 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
         if ($user && password_verify($password, $user['password'])) {
             
-            // 1. GENERAR CÓDIGO 2FA
             $codigo_2fa = sprintf("%06d", mt_rand(1, 999999));
             $pdo->prepare("UPDATE usuarios SET codigo_2fa = ?, estado_2fa = 'pendiente' WHERE id_usuario = ?")->execute([$codigo_2fa, $user['id_usuario']]);
             
             $_SESSION['modo_simulacion'] = true; 
             
-            // 2. ENVIAR POR PHPMAILER CON TUS CREDENCIALES
             if ($usar_phpmailer) {
                 $mail = new PHPMailer(true);
                 try {
+                    $mail->CharSet    = 'UTF-8';
                     $mail->isSMTP();
                     $mail->Host       = 'smtp.gmail.com';
                     $mail->SMTPAuth   = true;
-                    
-                    // TUS CREDENCIALES DE GMAIL INTEGRADAS
                     $mail->Username   = 'alejandroterceros05@gmail.com'; 
-                    $mail->Password   = 'nnzlqzlzpcrfljyd'; 
-                    
+                    $mail->Password   = 'fybnfewdrkugvzmi'; 
                     $mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
                     $mail->Port       = 465;
 
-                    $mail->setFrom('alejandroterceros05@gmail.com', 'Neon Plushies Security');
+                    $mail->setFrom('alejandroterceros05@gmail.com', 'Dreamy Plushies Store');
                     $mail->addAddress($user['correo'], $user['nombre']);
 
+                    // --- DISEÑO DE CORREO CURSIVO Y ELEGANTE ---
+                    $anio = date("Y");
                     $htmlContent = "
-                    <div style='background:#1a0510; color:#ffe6f2; padding:30px; text-align:center;'>
-                        <h2 style='color:#00f3ff;'>NEON PLUSHIES - 2FA</h2>
-                        <p>Tu código de acceso temporal es:</p>
-                        <h1 style='color:#ff007f; font-size:40px; letter-spacing:8px;'>{$codigo_2fa}</h1>
-                    </div>";
+                    <html>
+                    <head>
+                        <link href='https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@300;400&display=swap' rel='stylesheet'>
+                    </head>
+                    <body style='margin: 0; padding: 0; background-color: #fff7fa; font-family: \"Poppins\", sans-serif;'>
+                        <table width='100%' border='0' cellspacing='0' cellpadding='0' style='background-color: #fff7fa; padding: 40px 0;'>
+                            <tr>
+                                <td align='center'>
+                                    <table width='550' border='0' cellspacing='0' cellpadding='0' style='background-color: #ffffff; border-radius: 40px; overflow: hidden; box-shadow: 0 15px 45px rgba(255, 182, 193, 0.35); border: 1px solid #ffdce8;'>
+                                        
+                                        <tr>
+                                            <td align='center' style='background: linear-gradient(135deg, #f8c8dc, #ffdce8); padding: 40px 20px;'>
+                                                <h1 style='font-family: \"Great Vibes\", cursive; color: #d87093; font-size: 55px; margin: 0; font-weight: normal; text-shadow: 2px 2px 0px rgba(255,255,255,0.5);'>
+                                                    Dreamy Plushies
+                                                </h1>
+                                                <p style='color: #8d6b75; font-size: 16px; margin: 10px 0 0 0; letter-spacing: 2px; text-transform: uppercase; font-weight: bold;'>
+                                                    ✨ Código de Seguridad ✨
+                                                </p>
+                                            </td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style='padding: 50px 40px; text-align: center;'>
+                                                <h2 style='font-family: \"Great Vibes\", cursive; color: #5c4b51; font-size: 35px; font-weight: normal; margin-bottom: 20px;'>
+                                                    ¡Hola, {$user['nombre']}!
+                                                </h2>
+                                                <p style='color: #9b7b86; font-size: 16px; line-height: 1.6; margin-bottom: 30px;'>
+                                                    Para proteger tu mundo de ternura, por favor ingresa este código mágico para entrar a tu cuenta:
+                                                </p>
+                                                
+                                                <table width='100%' border='0' cellspacing='0' cellpadding='0'>
+                                                    <tr>
+                                                        <td align='center'>
+                                                            <div style='background-color: #fff0f5; border: 3px solid #f8c8dc; border-radius: 25px; padding: 25px; display: inline-block; min-width: 200px;'>
+                                                                <span style='font-family: \"Poppins\", sans-serif; color: #c06c84; font-size: 55px; font-weight: 700; letter-spacing: 15px; text-shadow: 2px 2px 0px #fff;'>
+                                                                    {$codigo_2fa}
+                                                                </span>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                </table>
+
+                                                <p style='color: #d87093; font-size: 14px; margin-top: 30px; font-style: italic;'>
+                                                    * Este código es válido solo por 10 minutos.
+                                                </p>
+                                            </td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style='background-color: #fffafc; padding: 30px; text-align: center; border-top: 1px solid #ffeef5;'>
+                                                <p style='color: #c06c84; font-size: 12px; margin: 0; line-height: 1.8;'>
+                                                    ¿No solicitaste este código? No te preocupes, ignora este mensaje.<br>
+                                                    © {$anio} Dreamy Plushies Store • Hecho con amor 🧸
+                                                </p>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+                    </body>
+                    </html>";
 
                     $mail->isHTML(true);
-                    $mail->Subject = 'Codigo de Acceso 2FA - Neon Plushies';
+                    $mail->Subject = '🌸 Tu Código Mágico de Acceso - Dreamy Plushies 🌸';
                     $mail->Body    = $htmlContent;
 
                     $mail->send();
-                    
-                    // Si se envió con éxito, apagamos la simulación para que solo lo veas en el correo
                     $_SESSION['modo_simulacion'] = false; 
                 } catch (Exception $e) {
-                    // Si algo falla (bloqueo de red), la simulación se queda activa
                     $_SESSION['modo_simulacion'] = true; 
                 }
             }
 
-            // 3. REDIRECCIÓN A LA PANTALLA 2FA
             $_SESSION['temp_id'] = $user['id_usuario'];
             $_SESSION['temp_correo'] = $user['correo'];
             header("Location: 2fa.php"); 
@@ -93,24 +142,24 @@ require_once 'includes/header.php';
 ?>
 
 <div class="row justify-content-center mt-5">
-    <div class="col-md-5 card p-4 shadow-lg" style="border-color: var(--neon-purple);">
-        <h3 class="text-center mb-4" style="color: var(--neon-purple);">INICIAR SESIÓN</h3>
+    <div class="col-md-5 card p-4 shadow-lg" style="border: 1px solid var(--soft-pink);">
+        <h3 class="text-center mb-4" style="font-family: 'Great Vibes', cursive; font-size: 3rem; color: var(--accent-rose);">Iniciar Sesión</h3>
         <?php echo $mensaje; ?>
         <form method="POST">
             <div class="mb-4">
-                <label>CORREO ELECTRÓNICO</label>
+                <label class="fw-bold mb-1" style="color: var(--text-dark);">Correo Electrónico</label>
                 <input type="email" name="correo" class="form-control" required autocomplete="off">
             </div>
             <div class="mb-4">
-                <label>CONTRASEÑA</label>
+                <label class="fw-bold mb-1" style="color: var(--text-dark);">Contraseña</label>
                 <div class="input-group">
                     <input type="password" id="passLogin" name="password" class="form-control" required>
-                    <button class="btn btn-outline-info" type="button" onclick="togglePass('passLogin', 'iconLogin')">
+                    <button class="btn btn-pastel-secondary" type="button" onclick="togglePass('passLogin', 'iconLogin')">
                         <i class="bi bi-eye" id="iconLogin"></i>
                     </button>
                 </div>
             </div>
-            <button type="submit" class="btn btn-neon-purple w-100 py-2 fs-5 fw-bold">ACCEDER AL SISTEMA</button>
+            <button type="submit" class="btn btn-pastel-primary w-100 py-2 fs-5 fw-bold">Entrar al Mundo de Ternura ✨</button>
         </form>
     </div>
 </div>
